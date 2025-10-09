@@ -4,7 +4,7 @@ stages:
 
 variables:
   PLUGIN_NAME: datalist-loader
-  PLUGIN_VERSION: "1.3.0"
+  PLUGIN_VERSION: $(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
 
 build:
   stage: build
