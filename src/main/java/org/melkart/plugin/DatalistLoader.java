@@ -1,0 +1,134 @@
+package org.melkart.plugin;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.joget.apps.app.service.AppUtil;
+import org.joget.apps.form.model.Element;
+import org.joget.apps.form.model.FormBuilderPalette;
+import org.joget.apps.form.model.FormBuilderPaletteElement;
+import org.joget.apps.form.model.FormData;
+import org.joget.apps.form.service.FormUtil;
+import org.joget.commons.util.LogUtil;
+
+public class DatalistLoader extends Element implements FormBuilderPaletteElement {
+   
+    public static String MESSAGES_PATH = "messages/DatalistLoader";
+
+	@Override
+	public String getClassName() {
+		return getClass().getName();
+	}
+
+	@Override
+	public String getLabel() {
+		return "Datalist Loader";
+	}
+
+	@Override
+	public String getPropertyOptions() {
+        return AppUtil.readPluginResource(getClassName(), "/properties/DatalistLoader.json", null, true, MESSAGES_PATH);
+	}
+
+	@Override
+	public String getDescription() {
+		return "Load Datalist inside a Form";
+	}
+
+	@Override
+	public String getName() {
+		return "Datalist Loader";
+	}
+
+	@Override
+	public String getVersion() {
+		return "1.2.2";
+	}
+
+	@Override
+	public Boolean selfValidate(FormData formData) {
+		return true;
+	}
+
+	@Override
+	public FormData formatDataForValidation(FormData formData) {
+		return formData;
+	}
+
+	@Override
+	public String renderTemplate(FormData formData, Map dataModel) {
+		 String template = "DatalistLoad.ftl";
+
+        // set value
+        String value = FormUtil.getElementPropertyValue(this, formData);
+        dataModel.put("value", value);
+        
+        String iframeSrc = (String) getProperty("datalistUrl");
+        String paramOperator = "?";
+        Object[] parameters = (Object[]) getProperty("parameters");
+		if (parameters != null) {
+			for (Object o : parameters) {
+				Map param = (HashMap) o;
+				String paramName = (String) param.get("paramName");
+				String paramValue = (String) param.get("paramValue");
+				String paramSecondValue = (String) param.get("paramSecondValue");
+				if (paramName != null && !paramName.isEmpty()) {
+					String paramValueToUse = getParamValue(paramValue, paramSecondValue);
+					log("param", paramName+"="+paramValueToUse);
+					paramOperator = iframeSrc.contains("?") == true ? "&" : "?";
+					iframeSrc += paramOperator + paramName + "=" + paramValueToUse;
+				}
+			}
+		}
+		if (iframeSrc != null) {
+			paramOperator = iframeSrc.contains("?") == true ? "&" : "?";
+		}
+        iframeSrc += paramOperator + "embed=true";
+
+        log("iframeSrc", iframeSrc);
+
+        dataModel.put("iframeSrc", iframeSrc);
+
+        String html = FormUtil.generateElementHtml(this, formData, template, dataModel);
+        return html;
+	}
+
+	private String getParamValue(String paramValue, String paramSecondValue) {
+		String value = "";
+		if (!paramValue.isEmpty() && !paramValue.startsWith("#") && !paramValue.endsWith("#")) {
+			value = paramValue;
+		}else if (paramSecondValue != null && !paramSecondValue.isEmpty()) {
+			value = paramSecondValue;
+		}
+		return value;
+	}
+
+	@Override
+	public String getFormBuilderTemplate() {
+        return "<div style='border: 2px dashed black;padding: 20px;text-align: center;border-radius: 10px;'><i class=\"fas fa-list-alt\"></i> Datalist Loader</div>";
+	}
+
+	@Override
+	public String getFormBuilderCategory() {
+		return FormBuilderPalette.CATEGORY_CUSTOM;
+	}
+
+	@Override
+	public String getFormBuilderIcon() {
+		return "<i class=\"fas fa-list-alt\"></i>";
+	}
+
+	@Override
+	public int getFormBuilderPosition() {
+		return 100;
+	}
+
+    private void log(String info, String message) {
+        String debug = this.getPropertyString("debug");
+        if (debug.equals("true")) {
+            LogUtil.warn(info, message);
+            LogUtil.info("---------------", "-------------------------");
+        }
+    }
+
+}
