@@ -7,11 +7,12 @@ import org.joget.apps.app.service.AppUtil;
 import org.joget.apps.form.model.Element;
 import org.joget.apps.form.model.FormBuilderPalette;
 import org.joget.apps.form.model.FormBuilderPaletteElement;
+import org.joget.apps.form.model.FormContainer;
 import org.joget.apps.form.model.FormData;
 import org.joget.apps.form.service.FormUtil;
 import org.joget.commons.util.LogUtil;
 
-public class DatalistLoader extends Element implements FormBuilderPaletteElement {
+public class DatalistLoader extends Element implements FormBuilderPaletteElement, FormContainer {
    
     public static String MESSAGES_PATH = "messages/DatalistLoader";
 
@@ -42,7 +43,7 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
 
 	@Override
 	public String getVersion() {
-		return "1.2.2";
+		return "1.3.0";
 	}
 
 	@Override
