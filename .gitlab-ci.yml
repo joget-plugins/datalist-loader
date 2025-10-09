@@ -1,0 +1,24 @@
+stages:
+  - build
+  - release
+
+variables:
+  PLUGIN_NAME: datalist-loader
+  PLUGIN_VERSION: "1.3.0"
+
+build:
+  stage: build
+  script:
+    - mvn clean package
+  artifacts:
+    paths:
+      - target/${PLUGIN_NAME}-${PLUGIN_VERSION}.jar
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  script:
+    - echo "Creating release for ${PLUGIN_NAME}-${PLUGIN_VERSION}"
+    - release-cli create --name "Release ${PLUGIN_NAME}-${PLUGIN_VERSION}" --tag-name "v${PLUGIN_VERSION}" --description "Release created automatically by GitLab CI" --assets-link "{\"name\":\"${PLUGIN_NAME}-${PLUGIN_VERSION}.jar\",\"url\":\"${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/releases/${CI_COMMIT_TAG}/${PLUGIN_NAME}-${PLUGIN_VERSION}.jar\"}"
+  only:
+    - main
