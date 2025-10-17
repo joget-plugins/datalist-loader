@@ -62,6 +62,9 @@ $(function() {
         $iframe.on("jsection:show", function() {
             iframe.height = (iframeDOM.body.getBoundingClientRect().height + 50) + 'px';
         });
+        $iframe.on("form-stepper:show", function() {
+            iframe.height = (iframeDOM.body.getBoundingClientRect().height + 50) + 'px';
+        });
     });
 
 })
