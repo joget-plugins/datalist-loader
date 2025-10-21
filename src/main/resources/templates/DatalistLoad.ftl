@@ -1,7 +1,7 @@
 <div class="form-cell" ${elementMetaData!}>
     <div class="form-cell-value" style="width: 100% !important; float: none;">
         <div id="${element.properties.id!}_before"></div>
-        <iframe height="300px" id="${element.properties.id!}" 
+        <iframe height="300px" width="100%" id="${element.properties.id!}" 
             src="${iframeSrc!}"
             frameborder="0" border="0" cellspacing="0"
             style="border-style: none; width: 100% !important;"
@@ -30,15 +30,17 @@ $(function() {
         }
         $iframe.trigger('datalistLoad', {iframeDOM});
 
-        $(iframeDOM).find('head').append(`
-            <style>
-                .ui-widget-overlay {
-                    background: #0000008f !important;
-                    opacity: 1 !important;
-                    backdrop-filter: blur(6px);
-                }
-            </style>
-        `);
+        if ("${blurOverlay!}" === "true") {
+            $(iframeDOM).find('head').append(`
+                <style>
+                    .ui-widget-overlay {
+                        background: #0000008f !important;
+                        opacity: 1 !important;
+                        backdrop-filter: blur(6px);
+                    }
+                </style>
+            `);
+        }
 
         UI.maxIframe = function(id) {
             if (id !== "" && $("iframe#" + id).length > 0) {

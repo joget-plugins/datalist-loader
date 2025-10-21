@@ -89,6 +89,7 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
         log("iframeSrc", iframeSrc);
 
         dataModel.put("iframeSrc", iframeSrc);
+        dataModel.put("blurOverlay", getPropertyString("blurOverlay"));
 
         String html = FormUtil.generateElementHtml(this, formData, template, dataModel);
         return html;

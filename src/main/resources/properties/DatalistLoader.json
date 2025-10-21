@@ -39,6 +39,16 @@
                 ]
             },
             {
+                "name": "blurOverlay",
+                "label": "@@DatalistLoader.blurOverlay@@",
+                "type": "checkbox",
+                "value": "true",
+                "options": [{
+                    "value" : "true",
+                    "label" : ""
+                }]
+            },
+            {
                 "name" : "hint",
                 "label" : "On Datalist load event",
                 "type" : "textfield",
