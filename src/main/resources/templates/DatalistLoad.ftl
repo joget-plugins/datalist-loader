@@ -16,8 +16,9 @@ $(function() {
     const isReadonly = "${element.properties.readonly!}" === "true";
     const $iframe = $("#${element.properties.id!}");
     const iframe = $iframe.get(0);
-    $iframe.on("load", function() {
+    $iframe.on("load", () => {
         const iframeDOM = iframe.contentWindow.document;
+        
         $(iframeDOM).find('html').addClass('bg-white');
         $(iframeDOM).find('[class*=container-fluid]').css({background: 'white'});
         $(iframeDOM).find('[class*=container-fluid]').removeClass('py-4');
@@ -29,33 +30,44 @@ $(function() {
         }
         $iframe.trigger('datalistLoad', {iframeDOM});
 
+        $(iframeDOM).find('head').append(`
+            <style>
+                .ui-widget-overlay {
+                    background: #0000008f !important;
+                    opacity: 1 !important;
+                    backdrop-filter: blur(6px);
+                }
+            </style>
+        `);
+
         UI.maxIframe = function(id) {
             if (id !== "" && $("iframe#" + id).length > 0) {
-                var iframe = $("iframe#" + id);
-                $iframe.trigger("iframe-ui-maxsize");
-                if ($iframe[0].hasAttribute("frameBorder")) {
-                    $iframe.data("frameBorder", $iframe.attr("frameBorder"));
+                let innerIframe = $("iframe#" + id);
+                $(innerIframe).trigger("iframe-ui-maxsize");
+                if ($(innerIframe)[0].hasAttribute("frameBorder")) {
+                    $(innerIframe).data("frameBorder", $(innerIframe).attr("frameBorder"));
                 }
-                $iframe.attr("frameBorder", 0);
-                $iframe.data("style", $iframe.attr("style"));
-                $iframe.addClass("maxsize");
-                $iframe.attr("style", "position:fixed; top:0; left:0; width: 100vw;height: 100vh; margin:0; padding:0; z-index: 9999999;");
+                $(innerIframe).attr("frameBorder", 0);
+                $(innerIframe).data("style", $(innerIframe).attr("style"));
+                $(innerIframe).addClass("maxsize");
+                $(innerIframe).attr("style", "position:fixed; top:0; left:0; width: 100vw;height: 100vh; margin:0; padding:0; z-index: 9999999;");
             }
         }
         UI.restoreIframe = function(id) {
             if (id !== "" && $("iframe#" + id).length > 0) {
-                var iframe = $("iframe#" + id);
+                let innerIframe = $("iframe#" + id);
                 var style = $iframe.data("style");
                 if (style === null || style === undefined) {
                     style = "";
                 }
-                $iframe.attr("style", style);
-                $iframe.removeAttr("frameBorder");
-                if ($iframe.data("frameBorder") !== undefined) {
-                    $iframe.attr("frameBorder", $iframe.data("frameBorder"));
+                $(innerIframe).attr("style", style);
+                $(innerIframe).removeAttr("frameBorder");
+                if ($(innerIframe).data("frameBorder") !== undefined) {
+                    $(innerIframe).attr("frameBorder", $(innerIframe).data("frameBorder"));
                 }
-                $iframe.removeClass("maxsize");
-                $iframe.trigger("iframe-ui-restore");
+                $(innerIframe).removeClass("maxsize");
+                $(innerIframe).css({width: '100%'});
+                $(innerIframe).trigger("iframe-ui-restore");
             }
         }
 
