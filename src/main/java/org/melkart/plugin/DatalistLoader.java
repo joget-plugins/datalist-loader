@@ -43,7 +43,7 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
 
 	@Override
 	public String getVersion() {
-		return "1.3.2";
+		return "1.3.3";
 	}
 
 	@Override
@@ -65,7 +65,8 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
         dataModel.put("value", value);
         
         String iframeSrc = (String) getProperty("datalistUrl");
-        String paramOperator = "?";
+        String paramOperator = iframeSrc.contains("?") == true ? "&" : "?";
+		iframeSrc += paramOperator + "embed=true";
         Object[] parameters = (Object[]) getProperty("parameters");
 		if (parameters != null) {
 			for (Object o : parameters) {
@@ -81,10 +82,6 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
 				}
 			}
 		}
-		if (iframeSrc != null) {
-			paramOperator = iframeSrc.contains("?") == true ? "&" : "?";
-		}
-        iframeSrc += paramOperator + "embed=true";
 
         log("iframeSrc", iframeSrc);
 
