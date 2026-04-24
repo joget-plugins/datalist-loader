@@ -1,39 +1,63 @@
 [
     {
-        "title" : "@@DatalistLoader.config@@",
-        "properties" : [
+        "title": "@@DatalistLoader.config@@",
+        "properties": [
             {
-                "name" : "id",
-                "label" : "ID",
-                "type" : "textfield",
+                "name": "id",
+                "label": "ID",
+                "type": "textfield",
                 "required": "True",
-                "regex_validation" : "^[a-zA-Z0-9_]+$",
-                "validation_message" : "@@DatalistLoader.invalidId@@"
+                "regex_validation": "^[a-zA-Z0-9_]+$",
+                "validation_message": "@@DatalistLoader.invalidId@@"
             },
             {
-                "name" : "datalistUrl",
-                "label" : "@@DatalistLoader.datalistUrl@@",
-                "type" : "textfield",
+                "name": "readonly",
+                "label": "@@DatalistLoader.readonly@@",
+                "type": "checkbox",
+                "value": "false",
+                "options": [
+                    {
+                        "value": "true",
+                        "label": ""
+                    }
+                ]
+            },
+            {
+                "name": "showActionsOnReadonly",
+                "label": "@@DatalistLoader.showActionsOnReadonly@@",
+                "type": "checkbox",
+                "value": "false",
+                "options": [
+                    {
+                        "value": "true",
+                        "label": ""
+                    }
+                ]
+            },
+            {
+                "name": "datalistUrl",
+                "label": "@@DatalistLoader.datalistUrl@@",
+                "type": "textfield",
                 "required": "True"
             },
             {
-                "name" : "parameters",
-                "label" : "@@DatalistLoader.parameters@@",
-                "type" : "grid",
-                "columns" : [
+                "name": "parameters",
+                "label": "@@DatalistLoader.parameters@@",
+                "type": "grid",
+                "columns": [
                     {
-                        "key" : "paramName",
-                        "label" : "@@DatalistLoader.paramName@@",
+                        "key": "paramName",
+                        "label": "@@DatalistLoader.paramName@@",
                         "required": "True"
                     },
                     {
-                        "key" : "paramValue",
-                        "label" : "@@DatalistLoader.paramValue@@",
+                        "key": "paramValue",
+                        "label": "@@DatalistLoader.paramValue@@",
                         "required": "True"
                     },
                     {
-                        "key" : "paramSecondValue",
-                        "label" : "@@DatalistLoader.paramSecondValue@@",
+                        "key": "paramSecondValue",
+                        "label": "@@DatalistLoader.paramSecondValue@@",
                         "description": "@@DatalistLoader.paramSecondValueDescription@@"
                     }
                 ]
@@ -43,15 +67,17 @@
                 "label": "@@DatalistLoader.blurOverlay@@",
                 "type": "checkbox",
                 "value": "true",
-                "options": [{
-                    "value" : "true",
-                    "label" : ""
-                }]
+                "options": [
+                    {
+                        "value": "true",
+                        "label": ""
+                    }
+                ]
             },
             {
-                "name" : "hint",
-                "label" : "On Datalist load event",
-                "type" : "textfield",
+                "name": "hint",
+                "label": "On Datalist load event",
+                "type": "textfield",
                 "readonly": "True",
                 "value": "You can listen to the iframe load event by adding event listenner 'datalistLoad' to the iframe exp: $(#{id}).on('datalistLoad', function(ev, {iframeDOM}) {})"
             },
@@ -63,10 +89,12 @@
                 "name": "debug",
                 "label": "@@DatalistLoader.debug@@",
                 "type": "checkbox",
-                "options": [{
-                    "value" : "true",
-                    "label" : ""
-                }]
+                "options": [
+                    {
+                        "value": "true",
+                        "label": ""
+                    }
+                ]
             }
         ]
     }

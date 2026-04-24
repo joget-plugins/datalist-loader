@@ -43,7 +43,7 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
 
 	@Override
 	public String getVersion() {
-		return "1.3.3";
+		return "1.4.0";
 	}
 
 	@Override
@@ -58,35 +58,43 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
 
 	@Override
 	public String renderTemplate(FormData formData, Map dataModel) {
-		 String template = "DatalistLoad.ftl";
+		String template = "DatalistLoad.ftl";
+
+		String readonly = this.getPropertyString("readonly");
 
         // set value
         String value = FormUtil.getElementPropertyValue(this, formData);
         dataModel.put("value", value);
         
-        String iframeSrc = (String) getProperty("datalistUrl");
-        String paramOperator = iframeSrc.contains("?") == true ? "&" : "?";
-		iframeSrc += paramOperator + "embed=true";
-        Object[] parameters = (Object[]) getProperty("parameters");
-		if (parameters != null) {
-			for (Object o : parameters) {
-				Map param = (HashMap) o;
-				String paramName = (String) param.get("paramName");
-				String paramValue = (String) param.get("paramValue");
-				String paramSecondValue = (String) param.get("paramSecondValue");
-				if (paramName != null && !paramName.isEmpty()) {
-					String paramValueToUse = getParamValue(paramValue, paramSecondValue);
-					log("param", paramName+"="+paramValueToUse);
-					paramOperator = iframeSrc.contains("?") == true ? "&" : "?";
-					iframeSrc += paramOperator + paramName + "=" + paramValueToUse;
+        String iframeSrc = getPropertyString("datalistUrl");
+		log("iframeSrc", iframeSrc);
+		if (iframeSrc != null && !iframeSrc.isEmpty()) {
+			String paramOperator = iframeSrc.contains("?") == true ? "&" : "?";
+			iframeSrc += paramOperator + "embed=true";
+			Object[] parameters = (Object[]) getProperty("parameters");
+			if (parameters != null) {
+				for (Object o : parameters) {
+					Map param = (HashMap) o;
+					String paramName = (String) param.get("paramName");
+					String paramValue = (String) param.get("paramValue");
+					String paramSecondValue = (String) param.get("paramSecondValue");
+					if (paramName != null && !paramName.isEmpty()) {
+						String paramValueToUse = getParamValue(paramValue, paramSecondValue);
+						log("param", paramName+"="+paramValueToUse);
+						paramOperator = iframeSrc.contains("?") == true ? "&" : "?";
+						iframeSrc += paramOperator + paramName + "=" + paramValueToUse;
+					}
 				}
 			}
+
+			paramOperator = iframeSrc.contains("?") == true ? "&" : "?";
+			iframeSrc += readonly.equals("true") ? (paramOperator + "datalist_readonly=true") : "";
+
+			log("iframeSrc with params", iframeSrc);
+
+			dataModel.put("iframeSrc", iframeSrc);
+			dataModel.put("blurOverlay", getPropertyString("blurOverlay"));
 		}
-
-        log("iframeSrc", iframeSrc);
-
-        dataModel.put("iframeSrc", iframeSrc);
-        dataModel.put("blurOverlay", getPropertyString("blurOverlay"));
 
         String html = FormUtil.generateElementHtml(this, formData, template, dataModel);
         return html;
@@ -94,12 +102,26 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
 
 	private String getParamValue(String paramValue, String paramSecondValue) {
 		String value = "";
-		if (!paramValue.isEmpty() && !paramValue.startsWith("#") && !paramValue.endsWith("#")) {
-			value = paramValue;
-		}else if (paramSecondValue != null && !paramSecondValue.isEmpty()) {
-			value = paramSecondValue;
+		if (!paramValue.isEmpty()) {
+			String[] parts = paramValue.split("\\|");
+			for (String part: parts) {
+				if (!part.startsWith("#") || !part.endsWith("#")) {
+					value = part;
+					break;
+				}
+			}
 		}
-		return value;
+		if (value.isEmpty() && paramSecondValue != null && !paramSecondValue.isEmpty()) {
+			value = paramSecondValue;
+			String[] parts = paramSecondValue.split("\\|");
+			for (String part: parts) {
+				if (!part.startsWith("#") || !part.endsWith("#")) {
+					value = part;
+					break;
+				}
+			}
+		}
+		return value == null || value.isEmpty() ? "NotFound" : value;
 	}
 
 	@Override
