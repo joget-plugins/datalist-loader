@@ -13,7 +13,7 @@
 
 <script>
 $(function() {
-    const HEIGHT_PADDING = 0;
+    const HEIGHT_PADDING = 5;
     const isReadonly = "${element.properties.readonly!}" === "true";
     let showActionsOnReadonly = "${element.properties.showActionsOnReadonly!}" === "true";
     const $iframe = $("#${element.properties.id!}");
@@ -34,6 +34,17 @@ $(function() {
     }
 
     // Resize the iframe to fit its content. Safe to call at any time.
+    //
+    // We must measure the INTRINSIC content height, independent of the iframe's
+    // current height. Measuring documentElement.scrollHeight (or the body when it
+    // has min-height:100vh / height:100%, as Joget datalist containers do) feeds
+    // the current viewport height back into the measurement: taller iframe -> 100vh
+    // grows -> measured height grows -> iframe grows again. That one-way feedback
+    // is why stacked iframes each end up progressively taller than their content.
+    //
+    // Collapsing the iframe to 0 first removes the viewport contribution, so
+    // body.scrollHeight reports the true content height. Both writes happen in one
+    // synchronous pass, so the ResizeObserver coalesces them (no flicker, no loop).
     function resizeIframe() {
         // Do not fight the maximized (fullscreen) style.
         if ($iframe.hasClass("maxsize")) {
@@ -43,15 +54,9 @@ $(function() {
         if (!doc || !doc.body) {
             return;
         }
-        // scrollHeight covers overflowing content that getBoundingClientRect can miss.
-        const contentHeight = Math.max(
-            doc.body.getBoundingClientRect().height,
-            doc.body.scrollHeight,
-            doc.documentElement ? doc.documentElement.scrollHeight : 0
-        );
-        if (contentHeight > 0) {
-            iframe.height = Math.ceil(contentHeight + HEIGHT_PADDING) + "px";
-        }
+        iframe.style.height = "0px";
+        const contentHeight = doc.body.scrollHeight; // forces reflow at collapsed size
+        iframe.style.height = Math.max(0, Math.ceil(contentHeight + HEIGHT_PADDING)) + "px";
     }
 
     // Inject a persistent stylesheet into the iframe once. Using CSS (rather than
@@ -63,8 +68,10 @@ $(function() {
             return;
         }
         // Force white background and remove the datalist's default page padding.
+        // min-height:0 stops the datalist body being stretched to the viewport
+        // (min-height:100vh), which would otherwise inflate the height measurement.
         let css = ""
-            + "html, body { background: #fff !important; }"
+            + "html, body { background: #fff !important; min-height: 0 !important; height: auto !important; }"
             + "[class*=container-fluid] {"
             + "  background: #fff !important;"
             + "  padding-top: 0 !important; padding-bottom: 0 !important;"
@@ -112,9 +119,6 @@ $(function() {
             }
             resizeObserver = new ResizeObserver(scheduleResize);
             resizeObserver.observe(target);
-            if (iframeDOM.documentElement) {
-                resizeObserver.observe(iframeDOM.documentElement);
-            }
         } else {
             // Fallback for environments without ResizeObserver.
             if (mutationObserver) {
