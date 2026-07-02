@@ -1,5 +1,7 @@
 package org.melkart.plugin;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -43,7 +45,7 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
 
 	@Override
 	public String getVersion() {
-		return "1.4.0";
+		return "1.4.2";
 	}
 
 	@Override
@@ -82,7 +84,7 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
 						String paramValueToUse = getParamValue(paramValue, paramSecondValue);
 						log("param", paramName+"="+paramValueToUse);
 						paramOperator = iframeSrc.contains("?") == true ? "&" : "?";
-						iframeSrc += paramOperator + paramName + "=" + paramValueToUse;
+						iframeSrc += paramOperator + encode(paramName) + "=" + encode(paramValueToUse);
 					}
 				}
 			}
@@ -100,9 +102,21 @@ public class DatalistLoader extends Element implements FormBuilderPaletteElement
         return html;
 	}
 
+	private String encode(String value) {
+		if (value == null) {
+			return "";
+		}
+		try {
+			return URLEncoder.encode(value, "UTF-8");
+		} catch (UnsupportedEncodingException e) {
+			// UTF-8 is always available; fall back to the raw value defensively.
+			return value;
+		}
+	}
+
 	private String getParamValue(String paramValue, String paramSecondValue) {
 		String value = "";
-		if (!paramValue.isEmpty()) {
+		if (paramValue != null && !paramValue.isEmpty()) {
 			String[] parts = paramValue.split("\\|");
 			for (String part: parts) {
 				if (!part.startsWith("#") || !part.endsWith("#")) {

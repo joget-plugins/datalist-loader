@@ -13,83 +13,203 @@
 
 <script>
 $(function() {
+    const HEIGHT_PADDING = 0;
     const isReadonly = "${element.properties.readonly!}" === "true";
     let showActionsOnReadonly = "${element.properties.showActionsOnReadonly!}" === "true";
     const $iframe = $("#${element.properties.id!}");
     const iframe = $iframe.get(0);
-    $iframe.on("load", () => {
-        const iframeDOM = iframe.contentWindow.document;
+
+    let resizeObserver = null;
+    let mutationObserver = null;
+    let rafId = null;
+
+    // Safely reach the iframe document; returns null if inaccessible (cross-origin, not loaded yet).
+    function getIframeDocument() {
+        try {
+            const doc = iframe.contentWindow && iframe.contentWindow.document;
+            return doc || null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Resize the iframe to fit its content. Safe to call at any time.
+    function resizeIframe() {
+        // Do not fight the maximized (fullscreen) style.
+        if ($iframe.hasClass("maxsize")) {
+            return;
+        }
+        const doc = getIframeDocument();
+        if (!doc || !doc.body) {
+            return;
+        }
+        // scrollHeight covers overflowing content that getBoundingClientRect can miss.
+        const contentHeight = Math.max(
+            doc.body.getBoundingClientRect().height,
+            doc.body.scrollHeight,
+            doc.documentElement ? doc.documentElement.scrollHeight : 0
+        );
+        if (contentHeight > 0) {
+            iframe.height = Math.ceil(contentHeight + HEIGHT_PADDING) + "px";
+        }
+    }
+
+    // Inject a persistent stylesheet into the iframe once. Using CSS (rather than
+    // one-shot DOM edits) means the rules keep applying to rows rendered later by
+    // the datalist (async load, pagination, filtering) with no timing races.
+    function injectStyles(doc) {
+        const STYLE_ID = "datalist-loader-styles";
+        if (!doc.head || doc.getElementById(STYLE_ID)) {
+            return;
+        }
+        // Force white background and remove the datalist's default page padding.
+        let css = ""
+            + "html, body { background: #fff !important; }"
+            + "[class*=container-fluid] {"
+            + "  background: #fff !important;"
+            + "  padding-top: 0 !important; padding-bottom: 0 !important;"
+            + "  padding-left: 0 !important; padding-right: 0 !important;"
+            + "}";
+        // Hide action buttons in readonly mode (unless explicitly allowed).
+        if (isReadonly && !showActionsOnReadonly) {
+            css += ".row_action, .datalist-body-content .actions { display: none !important; }";
+        }
+        if ("${blurOverlay!}" === "true") {
+            css += ".ui-widget-overlay {"
+                + "  background: #0000008f !important;"
+                + "  opacity: 1 !important;"
+                + "  backdrop-filter: blur(6px);"
+                + "}";
+        }
+        const style = doc.createElement("style");
+        style.id = STYLE_ID;
+        style.textContent = css;
+        doc.head.appendChild(style);
+    }
+
+    // Coalesce bursts of resize requests into one per frame.
+    function scheduleResize() {
+        if (rafId) {
+            return;
+        }
+        rafId = requestAnimationFrame(function() {
+            rafId = null;
+            resizeIframe();
+        });
+    }
+
+    // Keep the iframe height in sync with its content across all later changes.
+    function watchContent(iframeDOM) {
+        const target = iframeDOM.body;
+        if (!target) {
+            return;
+        }
+        if (window.ResizeObserver) {
+            // Fires on any content-box change: added/removed rows, pagination,
+            // filtering, row expand/collapse, CSS-driven reflow.
+            if (resizeObserver) {
+                resizeObserver.disconnect();
+            }
+            resizeObserver = new ResizeObserver(scheduleResize);
+            resizeObserver.observe(target);
+            if (iframeDOM.documentElement) {
+                resizeObserver.observe(iframeDOM.documentElement);
+            }
+        } else {
+            // Fallback for environments without ResizeObserver.
+            if (mutationObserver) {
+                mutationObserver.disconnect();
+            }
+            mutationObserver = new MutationObserver(scheduleResize);
+            mutationObserver.observe(target, { childList: true, subtree: true, attributes: true });
+        }
+
+        // Late layout shifts: images/fonts finishing, and inner window load.
+        $(target).find('img').each(function() {
+            if (!this.complete) {
+                $(this).on('load error', scheduleResize);
+            }
+        });
+        try {
+            $(iframeDOM.defaultView).on('load', scheduleResize);
+        } catch (e) { /* ignore */ }
+    }
+
+    let initializedDoc = null;
+
+    function initIframe() {
+        const iframeDOM = getIframeDocument();
+        if (!iframeDOM) {
+            // Cross-origin or not yet accessible: keep default height, skip DOM ops.
+            return;
+        }
+        // Guard against running twice for the same loaded document (load event
+        // plus the already-loaded fallback below). A real reload swaps the
+        // document object, so this still re-initialises on navigation.
+        if (initializedDoc === iframeDOM) {
+            return;
+        }
+        initializedDoc = iframeDOM;
+
         const iframeUrl = new URL($iframe.attr("src"), window.location.origin);
         showActionsOnReadonly = showActionsOnReadonly || iframeUrl.searchParams.get("showActionsOnReadonly") === "true";
-        setTimeout(()=> {
-            $(iframeDOM).find('html').addClass('bg-white');
-            $(iframeDOM).find('[class*=container-fluid]').css({background: 'white'});
-            $(iframeDOM).find('[class*=container-fluid]').removeClass('py-4');
-            $(iframeDOM).find('[class*=container-fluid]').addClass('px-0');
-            iframe.height = (iframeDOM.body.getBoundingClientRect().height + 50) + 'px';
-            if (isReadonly && !showActionsOnReadonly) {
-                $(iframeDOM).find('.row_action').remove();
-                $(iframeDOM).find('.datalist-body-content').find('.actions').remove();
-            }
-            $iframe.trigger('datalistLoad', {iframeDOM});
 
-            if ("${blurOverlay!}" === "true") {
-                $(iframeDOM).find('head').append(`
-                    <style>
-                        .ui-widget-overlay {
-                            background: #0000008f !important;
-                            opacity: 1 !important;
-                            backdrop-filter: blur(6px);
-                        }
-                    </style>
-                `);
-            }
+        injectStyles(iframeDOM);
+        $iframe.trigger('datalistLoad', {iframeDOM});
 
-            UI.maxIframe = function(id) {
-                if (id !== "" && $("iframe#" + id).length > 0) {
-                    let innerIframe = $("iframe#" + id);
-                    $(innerIframe).trigger("iframe-ui-maxsize");
-                    if ($(innerIframe)[0].hasAttribute("frameBorder")) {
-                        $(innerIframe).data("frameBorder", $(innerIframe).attr("frameBorder"));
-                    }
-                    $(innerIframe).attr("frameBorder", 0);
-                    $(innerIframe).data("style", $(innerIframe).attr("style"));
-                    $(innerIframe).addClass("maxsize");
-                    $(innerIframe).attr("style", "position:fixed; top:0; left:0; width: 100vw;height: 100vh; margin:0; padding:0; z-index: 9999999;");
+        UI.maxIframe = function(id) {
+            if (id !== "" && $("iframe#" + id).length > 0) {
+                let innerIframe = $("iframe#" + id);
+                $(innerIframe).trigger("iframe-ui-maxsize");
+                if ($(innerIframe)[0].hasAttribute("frameBorder")) {
+                    $(innerIframe).data("frameBorder", $(innerIframe).attr("frameBorder"));
                 }
+                $(innerIframe).attr("frameBorder", 0);
+                $(innerIframe).data("style", $(innerIframe).attr("style"));
+                $(innerIframe).addClass("maxsize");
+                $(innerIframe).attr("style", "position:fixed; top:0; left:0; width: 100vw;height: 100vh; margin:0; padding:0; z-index: 9999999;");
             }
-            UI.restoreIframe = function(id) {
-                if (id !== "" && $("iframe#" + id).length > 0) {
-                    let innerIframe = $("iframe#" + id);
-                    var style = $iframe.data("style");
-                    if (style === null || style === undefined) {
-                        style = "";
-                    }
-                    $(innerIframe).attr("style", style);
-                    $(innerIframe).removeAttr("frameBorder");
-                    if ($(innerIframe).data("frameBorder") !== undefined) {
-                        $(innerIframe).attr("frameBorder", $(innerIframe).data("frameBorder"));
-                    }
-                    $(innerIframe).removeClass("maxsize");
-                    $(innerIframe).css({width: '100%'});
-                    $(innerIframe).trigger("iframe-ui-restore");
+        }
+        UI.restoreIframe = function(id) {
+            if (id !== "" && $("iframe#" + id).length > 0) {
+                let innerIframe = $("iframe#" + id);
+                var style = $iframe.data("style");
+                if (style === null || style === undefined) {
+                    style = "";
                 }
+                $(innerIframe).attr("style", style);
+                $(innerIframe).removeAttr("frameBorder");
+                if ($(innerIframe).data("frameBorder") !== undefined) {
+                    $(innerIframe).attr("frameBorder", $(innerIframe).data("frameBorder"));
+                }
+                $(innerIframe).removeClass("maxsize");
+                $(innerIframe).css({width: '100%'});
+                $(innerIframe).trigger("iframe-ui-restore");
+                // Recompute the fitted height after leaving fullscreen.
+                scheduleResize();
             }
-        }, 500);
+        }
 
-        $iframe.on("jsection:show", function() {
-            iframe.height = (iframeDOM.body.getBoundingClientRect().height + 50) + 'px';
-        });
-        $iframe.on("form-stepper:show", function() {
-            iframe.height = (iframeDOM.body.getBoundingClientRect().height + 50) + 'px';
-        });
-    });
+        // Initial fit, then keep it in sync with any later content/layout change.
+        scheduleResize();
+        watchContent(iframeDOM);
+    }
 
+    $iframe.on("load", initIframe);
+
+    // Race guard: the iframe may have finished loading before this handler was
+    // bound (jQuery ready fires after a cached/fast iframe load), so the "load"
+    // event would never arrive. Initialise now if it is already complete.
+    try {
+        const readyDoc = getIframeDocument();
+        if (readyDoc && readyDoc.readyState === "complete" && readyDoc.body && readyDoc.body.children.length > 0) {
+            initIframe();
+        }
+    } catch (e) { /* ignore */ }
+
+    // Outer page width changes reflow the inner content and can change its height.
+    $(window).on('resize', scheduleResize);
+    // Preserve existing custom hooks from host forms.
+    $iframe.on("jsection:show form-stepper:show", scheduleResize);
 })
 </script>
-
-<style>
-    .bg-white {
-        background: white !important;
-    }
-</style>
